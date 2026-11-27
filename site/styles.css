@@ -17,12 +17,6 @@ body, h1, h2, p { margin: 0; }
 a { color: inherit; text-underline-offset: .25em; }
 a:focus-visible { outline: 2px solid var(--mango); outline-offset: 5px; }
 .shell { width: min(68rem, calc(100% - 3rem)); margin-inline: auto; }
-.top { border-bottom: 1px solid var(--line); }
-.top-inner { min-height: 4.75rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.top a, .footer a { font-size: .9rem; color: var(--muted); text-decoration: none; }
-.top a:hover, .footer a:hover, .checksum:hover { color: var(--text); }
-.brand { display: flex; align-items: center; gap: .65rem; font-weight: 700; }
-.brand-mark { display: inline-grid; place-items: center; width: 2.05rem; height: 2.05rem; border-radius: .55rem; background: var(--mango); color: #241708; font-size: 1.11rem; font-weight: 850; }
 .hero { display: flex; align-items: center; justify-content: space-between; gap: 3rem; margin-block: 5rem 3.25rem; }
 .hero h1 { font-size: clamp(2.45rem, 5.5vw, 4.4rem); line-height: 1.16; letter-spacing: -.055em; }
 .hero p { margin-top: 1.2rem; color: var(--muted); font-size: 1.08rem; }
@@ -42,14 +36,15 @@ a:focus-visible { outline: 2px solid var(--mango); outline-offset: 5px; }
 .installation h2 { font-size: 1.15rem; }
 .installation p { color: var(--muted); }
 code { color: var(--text); }
-.footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .45rem 1.25rem; padding-bottom: 2rem; color: var(--muted); font-size: .9rem; }
+.footer { padding-bottom: 2rem; color: var(--muted); font-size: .9rem; text-align: right; }
+.footer a { text-decoration: none; }
+.footer a:hover, .checksum:hover { color: var(--text); }
 
 @media (max-width: 42rem) {
   .shell { width: calc(100% - 2rem); }
-  .top-inner { min-height: 3.85rem; }
   .hero { margin-block: 3rem 2rem; }
   .hero p { font-size: 1rem; }
-  .waveform, .desktop-break { display: none; }
+  .waveform { display: none; }
   .releases { grid-template-columns: 1fr; }
   .card { padding: 1.25rem; }
   .installation { grid-template-columns: 1fr; gap: .5rem; margin-block: 1.6rem 2rem; }
