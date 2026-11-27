@@ -1,0 +1,100 @@
+name: Sync Simple Voice Chat
+
+on:
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync.yml'
+      - 'patches/**'
+      - 'scripts/**'
+      - 'upstream.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-simple-voice-chat
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.upstream.outputs.version }}
+      changed: ${{ steps.upstream.outputs.changed }}
+      activity_due: ${{ steps.upstream.outputs.activity_due }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/latest.py
+          if (( $(date +%s) - $(git log -1 --format=%ct) >= 30 * 86400 )); then
+            echo 'activity_due=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: discover
+    if: needs.discover.outputs.changed == 'true' || github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ fromJSON(needs.discover.outputs.version).java }}
+      - name: Apply MangoCraft patch and build Fabric mod
+        env:
+          UPSTREAM_VERSION: ${{ needs.discover.outputs.version }}
+        run: |
+          printf '%s\n' "$UPSTREAM_VERSION" > "$RUNNER_TEMP/upstream.json"
+          bash scripts/build.sh "$RUNNER_TEMP/upstream.json"
+
+  record:
+    needs: [discover, build]
+    if: >-
+      !cancelled() && needs.discover.result == 'success' &&
+      ((needs.build.result == 'success' && needs.discover.outputs.changed == 'true') ||
+      needs.discover.outputs.activity_due == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+      - name: Save verified upstream version
+        env:
+          UPSTREAM_VERSION: ${{ needs.discover.outputs.version }}
+          UPDATE_VERSION: ${{ needs.build.result == 'success' && needs.discover.outputs.changed == 'true' }}
+        run: |
+          if [[ $(git rev-parse HEAD) != "$GITHUB_SHA" ]]; then
+            echo 'The main branch moved during the build. Run the workflow again.' >&2
+            exit 1
+          fi
+          if [[ "$UPDATE_VERSION" == 'true' ]]; then
+            jq . <<< "$UPSTREAM_VERSION" > upstream.json
+            git add -- upstream.json
+            message="Sync Simple Voice Chat $(jq -r .version upstream.json)"
+          else
+            date -u +%F > .github/last-upstream-check
+            git add -- .github/last-upstream-check
+            message='Record upstream version check'
+          fi
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "$message"
+          git push origin HEAD:main
