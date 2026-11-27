@@ -1,4 +1,4 @@
-name: Sync Simple Voice Chat
+name: Sync and publish Simple Voice Chat
 
 on:
   schedule:
@@ -10,6 +10,7 @@ on:
       - '.github/workflows/sync.yml'
       - 'patches/**'
       - 'scripts/**'
+      - 'site/**'
       - 'upstream.json'
 
 permissions:
@@ -24,9 +25,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.upstream.outputs.version }}
-      changed: ${{ steps.upstream.outputs.changed }}
-      activity_due: ${{ steps.upstream.outputs.activity_due }}
+      versions: ${{ steps.upstream.outputs.versions }}
+      pending: ${{ steps.upstream.outputs.pending }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,17 +34,18 @@ jobs:
       - id: upstream
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          python3 scripts/latest.py
-          if (( $(date +%s) - $(git log -1 --format=%ct) >= 30 * 86400 )); then
-            echo 'activity_due=true' >> "$GITHUB_OUTPUT"
-          fi
+        run: python3 scripts/latest.py
 
   build:
     needs: discover
-    if: needs.discover.outputs.changed == 'true' || github.event_name != 'schedule'
+    if: needs.discover.outputs.pending != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    name: Build Fabric ${{ matrix.upstream.series }}
+    strategy:
+      fail-fast: false
+      matrix:
+        upstream: ${{ fromJSON(needs.discover.outputs.pending) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,20 +53,23 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: ${{ fromJSON(needs.discover.outputs.version).java }}
+          java-version: ${{ matrix.upstream.java }}
       - name: Apply MangoCraft patch and build Fabric mod
         env:
-          UPSTREAM_VERSION: ${{ needs.discover.outputs.version }}
+          UPSTREAM_VERSION: ${{ toJSON(matrix.upstream) }}
         run: |
           printf '%s\n' "$UPSTREAM_VERSION" > "$RUNNER_TEMP/upstream.json"
           bash scripts/build.sh "$RUNNER_TEMP/upstream.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fabric-${{ matrix.upstream.series }}
+          path: dist/*.jar
+          if-no-files-found: error
+          retention-days: 1
 
-  record:
+  publish:
     needs: [discover, build]
-    if: >-
-      !cancelled() && needs.discover.result == 'success' &&
-      ((needs.build.result == 'success' && needs.discover.outputs.changed == 'true') ||
-      needs.discover.outputs.activity_due == 'true')
+    if: ${{ !cancelled() && needs.discover.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,28 +77,57 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/main
-      - name: Save verified upstream version
+      - name: Confirm main still matches the build
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.discover.outputs.pending != '[]'
+        with:
+          pattern: fabric-*
+          merge-multiple: true
+          path: dist
+      - name: Publish verified JARs and checksums
+        id: releases
         env:
-          UPSTREAM_VERSION: ${{ needs.discover.outputs.version }}
-          UPDATE_VERSION: ${{ needs.build.result == 'success' && needs.discover.outputs.changed == 'true' }}
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_VERSIONS: ${{ needs.discover.outputs.versions }}
+        run: python3 scripts/publish.py dist
+      - name: Record published versions
+        if: ${{ !cancelled() && (steps.releases.outcome == 'success' || steps.releases.outcome == 'failure') }}
         run: |
-          if [[ $(git rev-parse HEAD) != "$GITHUB_SHA" ]]; then
-            echo 'The main branch moved during the build. Run the workflow again.' >&2
-            exit 1
-          fi
-          if [[ "$UPDATE_VERSION" == 'true' ]]; then
-            jq . <<< "$UPSTREAM_VERSION" > upstream.json
+          if ! git diff --quiet -- upstream.json; then
             git add -- upstream.json
-            message="Sync Simple Voice Chat $(jq -r .version upstream.json)"
-          else
+            message='Record published Fabric versions'
+          elif (( $(date +%s) - $(git log -1 --format=%ct) >= 30 * 86400 )); then
             date -u +%F > .github/last-upstream-check
             git add -- .github/last-upstream-check
             message='Record upstream version check'
-          fi
-          if git diff --cached --quiet; then
+          else
             exit 0
           fi
           git -c user.name='github-actions[bot]' \
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -m "$message"
           git push origin HEAD:main
+
+  pages:
+    needs: [discover, publish]
+    if: ${{ !cancelled() && needs.discover.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - run: python3 scripts/pages.py dist/site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist/site
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment

@@ -1,7 +1,9 @@
 {
-  "version": "2.6.27+26.3",
-  "minecraft": "26.3",
-  "modrinth_id": "x9jLR94Q",
-  "commit": "5081532076651622c8ac0b0c36b43af4b380c393",
-  "java": 25
+  "26.3": {
+    "version": "2.6.27+26.3",
+    "minecraft": "26.3",
+    "modrinth_id": "x9jLR94Q",
+    "commit": "5081532076651622c8ac0b0c36b43af4b380c393",
+    "java": 25
+  }
 }

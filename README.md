@@ -1,21 +1,32 @@
 # MangoCraft Simple Voice Chat
 
-MangoCraft 的 Simple Voice Chat 客户端补丁。使用 `.mangocraft.cn` 或 `.mgcraft.net` 的子域名进服时，语音优先连接 `sx2.server.mangocraft.cn:25565/UDP`。握手超时或语音连接掉线后，切换到 `je.server.mangocraft.cn:25565/UDP`。备用端口仍待实服确认。
+[玩家下载页](https://mangocraft-org.github.io/mango-SVC/) · [GitHub Releases](https://github.com/Mangocraft-Org/mango-SVC/releases) · [自动发布记录](https://github.com/Mangocraft-Org/mango-SVC/actions/workflows/sync.yml)
 
-## 自动同步
+MangoCraft 的 Simple Voice Chat 客户端补丁。使用 `.mangocraft.cn` 或 `.mgcraft.net` 的子域名进服时，语音优先连接 `sx2.server.mangocraft.cn:25565/UDP`。握手超时或语音掉线时，切换到 `je.server.mangocraft.cn:25565/UDP`。备用端口仍待实服确认。
 
-[GitHub Actions](https://github.com/Mangocraft-Org/mango-SVC/actions/workflows/sync.yml) 每天北京时间 10:23 检查 [Modrinth 上的 SVC Fabric 版本](https://modrinth.com/mod/simple-voice-chat/versions?l=fabric)，也支持手动运行。流程跟踪最新正式 Minecraft 版本对应的 SVC 正式版或 Beta，跳过 Minecraft 快照和 SVC Alpha。
+## 安装
 
-新版本通过补丁应用和 `:fabric:build` 后，Actions 会更新 `upstream.json`。补丁冲突或构建失败时，文件保留上次验证成功的版本。上游源码按提交从 [Simple Voice Chat](https://github.com/henkelmax/simple-voice-chat) 获取，公开仓库存放 MangoCraft 的补丁和构建流程。
+为 Minecraft 26.1、26.2 或 26.3 选择对应的 Fabric JAR，放入客户端 `mods` 目录并替换原有 Simple Voice Chat。26.1 系列支持 26.1、26.1.1 和 26.1.2。
 
-仓库连续 30 天无提交时，下一次成功检查会记录检查日期，维持公开仓库的定时工作流。
+## 自动同步与发布
+
+GitHub Actions 每天北京时间 10:23 检查 [Modrinth 上的 SVC Fabric 版本](https://modrinth.com/mod/simple-voice-chat/versions?l=fabric)，也支持手动运行。流程分别跟踪 26.1、26.2 和 26.3 系列的正式版或 Beta，跳过快照和 Alpha。
+
+通过补丁应用和 `:fabric:build` 后，每个新版 JAR 与 SHA-256 校验文件会发布到 Releases。下载页读取已发布的版本记录。某个系列构建失败时，该系列继续提供上次发布的 JAR。仓库连续 30 天无提交时，成功检查会记录日期，维持定时工作流。
 
 ## 本地构建
 
-安装 `upstream.json` 中 `java` 指定的 JDK，以及 Python 3、Git 和 curl。运行：
+安装版本记录所列的 JDK，以及 Python 3、Git 和 curl。默认构建当前版本最高的系列，产物位于 `dist/`。
 
 ```sh
 bash scripts/build.sh
 ```
 
-生成的 JAR 位于 `dist/`。放入对应 Minecraft 版本的 Fabric 客户端 `mods` 目录，替换原有 Simple Voice Chat。
+构建指定系列时，可以传入单个版本记录。
+
+```sh
+jq '."26.1"' upstream.json > /tmp/mango-svc-26.1.json
+bash scripts/build.sh /tmp/mango-svc-26.1.json
+```
+
+上游 Simple Voice Chat 由 [henkelmax](https://github.com/henkelmax/simple-voice-chat) 开发。
