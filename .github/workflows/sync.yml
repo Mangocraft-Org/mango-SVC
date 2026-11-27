@@ -59,7 +59,11 @@ jobs:
           UPSTREAM_VERSION: ${{ toJSON(matrix.upstream) }}
         run: |
           printf '%s\n' "$UPSTREAM_VERSION" > "$RUNNER_TEMP/upstream.json"
-          bash scripts/build.sh "$RUNNER_TEMP/upstream.json"
+          if ! bash scripts/build.sh "$RUNNER_TEMP/upstream.json"; then
+            echo 'Retrying the build after a short delay'
+            sleep 15
+            bash scripts/build.sh "$RUNNER_TEMP/upstream.json"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fabric-${{ matrix.upstream.series }}
