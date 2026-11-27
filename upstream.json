@@ -27,9 +27,14 @@
   },
   "26.3": {
     "commit": "5081532076651622c8ac0b0c36b43af4b380c393",
+    "games": [
+      "26.3"
+    ],
     "java": 25,
     "minecraft": "26.3",
     "modrinth_id": "x9jLR94Q",
+    "series": "26.3",
+    "tag": "mango-svc-2.6.27+26.3-c7f6b60f64",
     "version": "2.6.27+26.3"
   }
 }
