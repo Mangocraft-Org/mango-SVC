@@ -1,9 +1,35 @@
 {
+  "26.1": {
+    "commit": "1b77105963e1eef0acab0ad8aeeaa449bd1ecb50",
+    "games": [
+      "26.1",
+      "26.1.1",
+      "26.1.2"
+    ],
+    "java": 25,
+    "minecraft": "26.1.2",
+    "modrinth_id": "PVub6ooe",
+    "series": "26.1",
+    "tag": "mango-svc-2.6.27+26.1.2-1dc68ad982",
+    "version": "2.6.27+26.1.2"
+  },
+  "26.2": {
+    "commit": "dac9725964cb5519964fa4b69432c80ec07a1776",
+    "games": [
+      "26.2"
+    ],
+    "java": 25,
+    "minecraft": "26.2",
+    "modrinth_id": "ul3tRpKz",
+    "series": "26.2",
+    "tag": "mango-svc-2.6.27+26.2-e2eca7d3c9",
+    "version": "2.6.27+26.2"
+  },
   "26.3": {
-    "version": "2.6.27+26.3",
+    "commit": "5081532076651622c8ac0b0c36b43af4b380c393",
+    "java": 25,
     "minecraft": "26.3",
     "modrinth_id": "x9jLR94Q",
-    "commit": "5081532076651622c8ac0b0c36b43af4b380c393",
-    "java": 25
+    "version": "2.6.27+26.3"
   }
 }
