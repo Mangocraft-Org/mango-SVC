@@ -26,16 +26,16 @@
     "version": "2.6.28+26.1.2"
   },
   "26.2": {
-    "commit": "dac9725964cb5519964fa4b69432c80ec07a1776",
+    "commit": "55eff26df8a766112da77934bcc988ab3d34501f",
     "games": [
       "26.2"
     ],
     "java": 25,
     "minecraft": "26.2",
-    "modrinth_id": "ul3tRpKz",
+    "modrinth_id": "N9zgYMIP",
     "series": "26.2",
-    "tag": "mango-svc-2.6.27+26.2-e2eca7d3c9",
-    "version": "2.6.27+26.2"
+    "tag": "mango-svc-2.6.28+26.2-06df672b5b",
+    "version": "2.6.28+26.2"
   },
   "26.3": {
     "commit": "6f7d905d2fad3ab3e3a6d8007f2738837ae29465",
