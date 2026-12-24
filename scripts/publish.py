@@ -44,7 +44,7 @@ def publish(version, artifact_dir):
             f"适用 Minecraft {games} 的 Fabric 客户端。将 JAR 放入 `mods`，替换已有的 Simple Voice Chat。\n\n"
             f"基于 henkelmax 的 [Simple Voice Chat {version['version']}]"
             f"(https://modrinth.com/mod/simple-voice-chat/version/{version['modrinth_id']})。"
-            "包含 MangoCraft 主备语音线路。\n\n下载页：https://mangocraft-org.github.io/mango-SVC/"
+            "包含 MangoCraft 主备语音线路。\n\n[玩家下载页](https://svc.mgcraft.net/)"
         )
         gh("create", tag, "--draft", "--target", os.environ["GITHUB_SHA"],
            "--title", f"MangoCraft SVC {version['version']} · Fabric", "--notes", notes, check=True)
